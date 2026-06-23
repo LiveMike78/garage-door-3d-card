@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<title>garage-door-3d-card preview</title>
+<style>
+  *{box-sizing:border-box}
+  body{background:#111418;color:#e7eaee;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    display:flex;flex-direction:column;align-items:center;gap:12px;padding:16px;
+    --primary-text-color:#e7eaee;--secondary-text-color:#9aa3af;--divider-color:rgba(255,255,255,.18);
+    --primary-color:#4fb3ff;--warning-color:#ff9800;--success-color:#4caf50;
+    --code-font-family:"SFMono-Regular",Consolas,monospace;}
+  h1{font-size:.85em;font-weight:500;color:#9aa3af;margin:0}
+  garage-door-3d-card{display:block;width:100%;max-width:340px;background:#1b1f26;border-radius:12px;border:1px solid rgba(255,255,255,.08)}
+  .panel{width:100%;max-width:340px;background:#1b1f26;border-radius:12px;border:1px solid rgba(255,255,255,.08);padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+  .sect{font-size:.68em;text-transform:uppercase;letter-spacing:.07em;color:#9aa3af;margin-top:4px}
+  .row{display:flex;align-items:center;gap:8px}
+  .lbl{font-size:12px;color:#9aa3af;min-width:96px}
+  input[type=range]{flex:1}
+  input[type=number],input[type=text]{flex:1;background:#272d36;border:1px solid rgba(255,255,255,.12);color:#e7eaee;border-radius:6px;padding:4px 8px;font-size:12px}
+  input[type=color]{width:36px;height:26px;border:1px solid rgba(255,255,255,.12);border-radius:4px;background:none;cursor:pointer;padding:1px}
+  .val{font-size:12px;font-family:monospace;color:#e7eaee;min-width:52px;text-align:right}
+  .toggles{display:flex;gap:6px;flex-wrap:wrap}
+  .tog{background:#2a2f38;color:#9aa3af;border:1px solid rgba(255,255,255,.12);border-radius:6px;padding:4px 10px;font-size:11px;cursor:pointer;transition:all .15s}
+  .tog.on{background:#4fb3ff22;border-color:#4fb3ff55;color:#4fb3ff}
+  .presets{display:flex;gap:6px}
+  button{background:#2a2f38;color:#e7eaee;border:1px solid rgba(255,255,255,.12);border-radius:6px;padding:5px 12px;font-size:12px;cursor:pointer}
+  button:hover{background:#343a45}
+  .apply{background:#4fb3ff22;border-color:#4fb3ff55;color:#4fb3ff;width:100%;padding:7px}
+  .apply:hover{background:#4fb3ff33}
+  pre{font-size:11px;color:#9aa3af;white-space:pre-wrap;margin:0;line-height:1.5}
+</style>
+</head>
+<body>
+<h1>garage-door-3d-card — preview</h1>
+<garage-door-3d-card id="card"></garage-door-3d-card>
+
+<div class="panel">
+  <div class="sect">Live sensor</div>
+  <div class="row">
+    <span class="lbl">Angle</span>
+    <input type="range" id="slider" min="-180" max="180" step="0.5" value="80">
+    <span class="val" id="sliderVal">80.0°</span>
+  </div>
+  <div class="presets">
+    <button id="btnC">→ Closed</button>
+    <button id="btnO">→ Open</button>
+  </div>
+
+  <div class="sect">Calibration</div>
+  <div class="row"><span class="lbl">Closed angle</span><input type="number" id="closedAngle" step="0.1" value="80"></div>
+  <div class="row"><span class="lbl">Open angle</span>  <input type="number" id="openAngle"   step="0.1" value="7"></div>
+
+  <div class="sect">Door colours</div>
+  <div class="row"><span class="lbl">Closed</span><input type="color" id="colClosed" value="#9aa5b8"><span class="lbl" style="min-width:0;margin-left:12px">Open</span><input type="color" id="colOpen" value="#4caf50"><span class="lbl" style="min-width:0;margin-left:12px">Moving</span><input type="color" id="colMoving" value="#ff9800"></div>
+
+  <div class="sect">Frame &amp; accent</div>
+  <div class="row"><span class="lbl">Frame</span><input type="color" id="colFrame" value="#5b6472"><span class="lbl" style="min-width:0;margin-left:12px">Accent</span><input type="color" id="colAccent" value="#4fb3ff"></div>
+
+  <div class="sect">Display</div>
+  <div class="toggles">
+    <span class="tog on" id="togName"   data-key="show_name">Name</span>
+    <span class="tog on" id="togStatus" data-key="show_status">Status</span>
+    <span class="tog on" id="togValue"  data-key="show_value">Angle</span>
+    <span class="tog on" id="togGround" data-key="show_ground">Grid</span>
+  </div>
+
+  <button class="apply" onclick="applyAll()">Apply all changes</button>
+
+  <div class="sect">YAML (copy to HA)</div>
+  <pre id="yaml"></pre>
+</div>
+
+<script type="module" src="./garage-door-3d-card.js"></script>
+<script>
+  let S = {
+    closedAngle:80, openAngle:7, liveAngle:80,
+    colClosed:'#9aa5b8', colOpen:'#4caf50', colMoving:'#ff9800',
+    colFrame:'#5b6472', colAccent:'#4fb3ff',
+    show_name:true, show_status:true, show_value:true, show_ground:true,
+  };
+
+  function fakeHass(v) { return { states:{"sensor.angle":{state:String(v)}} }; }
+
+  function buildCfg() {
+    return {
+      name:              "Garage Door",
+      entity:            "sensor.angle",
+      closed_angle:      S.closedAngle,
+      open_angle:        S.openAngle,
+      door_color:        S.colClosed,
+      door_color_closed: S.colClosed,
+      door_color_open:   S.colOpen,
+      door_color_moving: S.colMoving,
+      frame_color:       S.colFrame,
+      accent_color:      S.colAccent,
+      show_name:         S.show_name,
+      show_status:       S.show_status,
+      show_value:        S.show_value,
+      show_ground:       S.show_ground,
+    };
+  }
+
+  function updateYaml() {
+    document.getElementById("yaml").textContent =
+`type: custom:garage-door-3d-card
+name: Garage Door
+entity: sensor.garage_door_angle_y
+closed_angle: ${S.closedAngle}
+open_angle: ${S.openAngle}
+door_color_closed: "${S.colClosed}"
+door_color_open: "${S.colOpen}"
+door_color_moving: "${S.colMoving}"
+frame_color: "${S.colFrame}"
+accent_color: "${S.colAccent}"
+show_name: ${S.show_name}
+show_status: ${S.show_status}
+show_value: ${S.show_value}
+show_ground: ${S.show_ground}`;
+  }
+
+  function applyAll() {
+    S.closedAngle = parseFloat(document.getElementById("closedAngle").value);
+    S.openAngle   = parseFloat(document.getElementById("openAngle").value);
+    S.colClosed   = document.getElementById("colClosed").value;
+    S.colOpen     = document.getElementById("colOpen").value;
+    S.colMoving   = document.getElementById("colMoving").value;
+    S.colFrame    = document.getElementById("colFrame").value;
+    S.colAccent   = document.getElementById("colAccent").value;
+    const card = document.getElementById("card");
+    card.setConfig(buildCfg());
+    card.hass = fakeHass(S.liveAngle);
+    updateYaml();
+  }
+
+  function setAngle(v) {
+    S.liveAngle = v;
+    document.getElementById("slider").value = v;
+    document.getElementById("sliderVal").textContent = v.toFixed(1)+"°";
+    document.getElementById("card").hass = fakeHass(v);
+  }
+
+  document.getElementById("slider").addEventListener("input", e => setAngle(parseFloat(e.target.value)));
+  document.getElementById("btnC").addEventListener("click", () => setAngle(S.closedAngle));
+  document.getElementById("btnO").addEventListener("click", () => setAngle(S.openAngle));
+
+  document.querySelectorAll(".tog").forEach(tog => {
+    tog.addEventListener("click", () => {
+      const key = tog.dataset.key;
+      S[key] = !S[key];
+      tog.classList.toggle("on", S[key]);
+    });
+  });
+
+  customElements.whenDefined("garage-door-3d-card").then(() => {
+    applyAll();
+  });
+  updateYaml();
+</script>
+</body>
+</html>
